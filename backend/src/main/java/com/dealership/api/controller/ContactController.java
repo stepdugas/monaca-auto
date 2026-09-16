@@ -1,19 +1,23 @@
 package com.dealership.api.controller;
 
 import com.dealership.api.dto.ContactRequest;
+import com.dealership.api.model.Car;
 import com.dealership.api.model.ContactSubmission;
 import com.dealership.api.repository.CarRepository;
 import com.dealership.api.service.ContactService;
 import com.dealership.api.service.DealershipConfigService;
 import com.dealership.api.service.EmailService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.text.NumberFormat;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,6 +36,9 @@ public class ContactController {
     private final EmailService emailService;
     private final DealershipConfigService configService;
     private final CarRepository carRepository;
+
+    @Value("${dealership.site.url}")
+    private String siteUrl;
 
     public ContactController(ContactService contactService, EmailService emailService,
                              DealershipConfigService configService, CarRepository carRepository) {
@@ -65,12 +72,50 @@ public class ContactController {
     @PostMapping("/api/contact")
     public ResponseEntity<ContactSubmission> submit(@Valid @RequestBody ContactRequest req) {
         ContactSubmission saved = contactService.save(req);
-        String vehicleInfo = saved.getCarId() != null ? "Vehicle ID #" + saved.getCarId() : "General Inquiry";
         String notificationEmail = configService.get("notification_email");
         if (notificationEmail != null && !notificationEmail.isBlank()) {
-            emailService.sendContactFormEmail(notificationEmail, saved.getName(), saved.getEmail(), saved.getPhone(), saved.getMessage(), vehicleInfo);
+            Car car = saved.getCarId() != null
+                ? carRepository.findById(saved.getCarId()).orElse(null)
+                : null;
+            String subjectLine = buildSubjectLine(car, req.getSubject());
+            String contextBlock = buildContextBlock(car, saved.getCarId(), req.getSubject());
+            emailService.sendContactFormEmail(
+                notificationEmail, subjectLine,
+                saved.getName(), saved.getEmail(), saved.getPhone(),
+                saved.getMessage(), contextBlock);
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
+    /** Format a Car as "2019 Ford F-150 XLT" (trim omitted if blank). */
+    private static String carHeadline(Car car) {
+        StringBuilder s = new StringBuilder();
+        s.append(car.getYear()).append(' ').append(car.getMake()).append(' ').append(car.getModel());
+        if (car.getTrim() != null && !car.getTrim().isBlank()) s.append(' ').append(car.getTrim());
+        return s.toString();
+    }
+
+    private String buildSubjectLine(Car car, String customerSubject) {
+        if (car != null) return "New Inquiry: " + carHeadline(car);
+        if (customerSubject != null && !customerSubject.isBlank()) return "New Inquiry: " + customerSubject;
+        return "New Website Inquiry";
+    }
+
+    /** Multi-line block placed above the customer's message in the email body. */
+    private String buildContextBlock(Car car, Long carId, String customerSubject) {
+        if (car != null) {
+            StringBuilder b = new StringBuilder("Vehicle: ").append(carHeadline(car));
+            if (car.getPrice() != null) {
+                b.append(" — ").append(NumberFormat.getCurrencyInstance(Locale.US).format(car.getPrice()));
+            }
+            if (car.getVin() != null && !car.getVin().isBlank()) b.append("\nVIN:     ").append(car.getVin());
+            b.append("\nLink:    ").append(siteUrl).append("/inventory/").append(car.getId());
+            return b.toString();
+        }
+        // Car was referenced but no longer exists — surface the stale ID rather than swallowing it.
+        if (carId != null) return "Vehicle: (car #" + carId + " no longer in inventory)";
+        if (customerSubject != null && !customerSubject.isBlank()) return "Subject: " + customerSubject;
+        return null;
     }
 
     /**

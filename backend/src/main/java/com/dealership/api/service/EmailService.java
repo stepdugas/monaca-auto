@@ -34,21 +34,28 @@ public class EmailService {
     }
 
     /**
-     * Send a simple contact form email (for vehicle inquiries).
+     * Send a contact form email. `subjectLine` is the full subject (no prefix added).
+     * `contextBlock` is a multi-line block placed before the customer's message — for a
+     * car inquiry this is the year/make/model + link; for a generic inquiry it can be null.
      */
-    public void sendContactFormEmail(String toEmail, String name, String email, String phone, String message, String vehicleInfo) {
+    public void sendContactFormEmail(String toEmail, String subjectLine, String name, String email,
+                                     String phone, String message, String contextBlock) {
         try {
             SimpleMailMessage mailMessage = new SimpleMailMessage();
             mailMessage.setFrom(fromEmail);
             mailMessage.setTo(toEmail);
             mailMessage.setReplyTo(email);
-            mailMessage.setSubject("📧 New Vehicle Inquiry: " + vehicleInfo);
+            mailMessage.setSubject(subjectLine);
 
-            String body = String.format(
-                    "Name: %s\nEmail: %s\nPhone: %s\n\nVehicle: %s\n\nMessage:\n%s",
-                    name, email, phone, vehicleInfo, message
-            );
-            mailMessage.setText(body);
+            StringBuilder body = new StringBuilder();
+            body.append("Name:  ").append(name).append('\n');
+            body.append("Email: ").append(email).append('\n');
+            body.append("Phone: ").append(phone == null || phone.isBlank() ? "(not provided)" : phone).append('\n');
+            if (contextBlock != null && !contextBlock.isBlank()) {
+                body.append('\n').append(contextBlock).append('\n');
+            }
+            body.append("\nMessage:\n").append(message);
+            mailMessage.setText(body.toString());
 
             mailSender.send(mailMessage);
             logger.info("Contact form email sent for inquiry from {}", email);

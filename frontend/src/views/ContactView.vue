@@ -237,7 +237,7 @@ async function submit() {
   success.value    = false
   errorMsg.value   = ''
   try {
-    let message = `[${form.value.subject || 'General'}] ${form.value.message}`
+    let message = form.value.message
     if (form.value.hasTradeIn) {
       message += `\n\nTrade-In: ${form.value.tradeYear} ${form.value.tradeMake} ${form.value.tradeModel}`.trim()
       if (form.value.tradeMileage)   message += ` | Mileage: ${form.value.tradeMileage}`
@@ -247,6 +247,7 @@ async function submit() {
       name:    `${form.value.firstName} ${form.value.lastName}`.trim(),
       email:   form.value.email,
       phone:   form.value.phone,
+      subject: form.value.subject || undefined,
       message,
     })
     success.value = true
