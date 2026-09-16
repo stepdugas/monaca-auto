@@ -34,6 +34,14 @@
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
 
+    <!-- Actuator — exposes /actuator/health for the Netlify keep-alive ping.
+         Without this dependency, application.properties' management.* settings
+         are silently ignored and /actuator/* returns 404. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+
     <!-- Spring Data JPA + Hibernate -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

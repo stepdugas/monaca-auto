@@ -2,6 +2,7 @@ package com.dealership.api.config;
 
 import com.dealership.api.security.JwtAuthFilter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -68,8 +69,11 @@ public class SecurityConfig {
                 // Admin inventory operations with manual token auth
                 .requestMatchers("/api/cars").permitAll()
                 .requestMatchers("/api/cars/**").permitAll()
-                // Actuator health endpoint (used by keep-alive ping)
-                .requestMatchers(HttpMethod.GET, "/actuator/**").permitAll()
+                // Actuator endpoints (used by keep-alive ping to prevent Render cold-starts).
+                // Must use EndpointRequest, not a path string — actuator endpoints are handled
+                // by WebMvcEndpointHandlerMapping, not Spring MVC, so MvcRequestMatcher won't
+                // match /actuator/** and requests fall through to anyRequest().authenticated() → 403.
+                .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                 // Admin dashboard stats
                 .requestMatchers(HttpMethod.GET, "/api/admin/dashboard").authenticated()
                 // Admin login — public
