@@ -90,7 +90,7 @@ export const siteSettings = reactive({
   heroImage: 'sports',
   heroUrl: HERO_PRESETS[0].url,
   // About Us page
-  aboutBlurb:        '',
+  aboutBlurb:        "Monaca Auto Sales is a small, family-owned dealership that's been in the car business for over 20 years. We help the people of Monaca and Beaver County find safe, affordable wheels at a price that works.",
   aboutMission:      '',
   aboutYearFounded:  '',
   aboutStatYears:    '',
