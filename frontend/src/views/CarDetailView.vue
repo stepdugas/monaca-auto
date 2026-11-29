@@ -277,7 +277,7 @@ const images = computed(() => {
 
 const activeImage = computed(() => {
   if (images.value.length > 0) return images.value[activeIdx.value].imageUrl
-  return 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80'
+  return '/car-placeholder.svg'
 })
 
 const specs = computed(() => {

@@ -85,12 +85,14 @@ const props = defineProps({
   },
 })
 
-// Use the first image tagged is_primary, fall back to any image, then Unsplash placeholder
+// Use the first image tagged is_primary, fall back to any image, then a neutral
+// 'Photo coming soon' placeholder. Previously fell back to a stock sports-car
+// photo, which looked like false advertising when an F150 listing showed up
+// as a red Ferrari.
 const primaryImage = computed(() => {
   const images = props.car.images ?? []
   const primary = images.find(img => img.isPrimary) ?? images[0]
-  return primary?.imageUrl
-    ?? 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=70'
+  return primary?.imageUrl ?? '/car-placeholder.svg'
 })
 
 const conditionClass = computed(() => ({
