@@ -522,6 +522,11 @@ const form = reactive({
   hours_sunday_open: '',         hours_sunday_close: '',         hours_sunday_closed: true,
 })
 
+// Snapshot of what loaded from the server. save() only sends fields that
+// differ from this snapshot, so accidentally hitting Save before the form
+// finishes populating (or without touching anything) can't wipe stored values.
+const loadedSnapshot = ref(null)
+
 // ── Reviews ──────────────────────────────────────────────────────────────────
 const reviews     = ref([])
 const reviewSaving = ref(false)
@@ -593,6 +598,7 @@ onMounted(async () => {
       if (s[day.closeKey]) form[day.closeKey] = s[day.closeKey]
       if (s[day.closedKey] !== undefined) form[day.closedKey] = s[day.closedKey] === 'true'
     })
+    loadedSnapshot.value = JSON.parse(JSON.stringify(form))
   } catch { /* new deployment — use defaults */ } finally {
     loading.value = false
   }
@@ -601,34 +607,45 @@ onMounted(async () => {
 
 // ── Save ──────────────────────────────────────────────────────────────────────
 async function save() {
+  // If we never captured a snapshot the initial load failed — refuse to save
+  // rather than risk overwriting real DB values with empty form defaults.
+  if (!loadedSnapshot.value) {
+    errorMsg.value = 'Settings not loaded yet. Please reload the page and try again.'
+    return
+  }
   saving.value = true
   successMsg.value = ''
   errorMsg.value = ''
   try {
     const updates = {}
+    const snap = loadedSnapshot.value
     const textFields = ['business_name','tagline','phone','email','address',
       'city_state_zip','facebook_url','instagram_url','notification_email',
       'logo_url','google_maps_embed_url','hero_image',
       'about_blurb','about_mission','about_year_founded',
       'about_stat_years','about_stat_vehicles','about_stat_reviews','about_stat_team',
       'financing_blurb','financing_apply_url','schedule_service_blurb','schedule_calendar_url']
-    textFields.forEach(k => { updates[k] = form[k] })
-    updates.schedule_show_vehicle_info   = String(form.schedule_show_vehicle_info)
-    updates.schedule_show_preferred_time = String(form.schedule_show_preferred_time)
-    updates.schedule_show_referral       = String(form.schedule_show_referral)
-    updates.page_staff            = String(form.page_staff)
-    updates.page_financing        = String(form.page_financing)
-    updates.page_schedule_service = String(form.page_schedule_service)
-    updates.carfax_enabled        = String(form.carfax_enabled)
-    updates.reviews_enabled       = String(form.reviews_enabled)
+    textFields.forEach(k => { if (form[k] !== snap[k]) updates[k] = form[k] })
+    const boolFields = ['schedule_show_vehicle_info','schedule_show_preferred_time','schedule_show_referral',
+      'page_staff','page_financing','page_schedule_service','carfax_enabled','reviews_enabled']
+    boolFields.forEach(k => { if (form[k] !== snap[k]) updates[k] = String(form[k]) })
     days.forEach(day => {
-      updates[day.openKey]   = form[day.openKey]
-      updates[day.closeKey]  = form[day.closeKey]
-      updates[day.closedKey] = String(form[day.closedKey])
-      updates[`hours_${day.key}`] = form[day.closedKey]
-        ? 'Closed'
-        : `${formatTime(form[day.openKey])} – ${formatTime(form[day.closeKey])}`
+      const openChanged   = form[day.openKey]   !== snap[day.openKey]
+      const closeChanged  = form[day.closeKey]  !== snap[day.closeKey]
+      const closedChanged = form[day.closedKey] !== snap[day.closedKey]
+      if (openChanged)   updates[day.openKey]   = form[day.openKey]
+      if (closeChanged)  updates[day.closeKey]  = form[day.closeKey]
+      if (closedChanged) updates[day.closedKey] = String(form[day.closedKey])
+      if (openChanged || closeChanged || closedChanged) {
+        updates[`hours_${day.key}`] = form[day.closedKey]
+          ? 'Closed'
+          : `${formatTime(form[day.openKey])} – ${formatTime(form[day.closeKey])}`
+      }
     })
+    if (Object.keys(updates).length === 0) {
+      successMsg.value = 'No changes to save.'
+      return
+    }
     const token = localStorage.getItem('admin_token')
     const settingsRes = await fetch(`${API_BASE_URL}/api/manager/settings?token=${encodeURIComponent(token)}`, {
       method: 'PUT',
@@ -636,6 +653,7 @@ async function save() {
       body: JSON.stringify(updates),
     })
     if (!settingsRes.ok) throw new Error(`Request failed: ${settingsRes.status}`)
+    loadedSnapshot.value = JSON.parse(JSON.stringify(form))
     await fetchSiteSettings()
     successMsg.value = 'Settings saved! Changes are now live on your site.'
     window.scrollTo({ top: 0, behavior: 'smooth' })

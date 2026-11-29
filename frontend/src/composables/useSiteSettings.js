@@ -86,7 +86,7 @@ export const siteSettings = reactive({
   hours: { ...HOURS },
   notificationEmail: '',
   logoUrl: '',
-  googleMapsEmbedUrl: '',
+  googleMapsEmbedUrl: `https://www.google.com/maps?q=${encodeURIComponent(`${ADDRESS}, ${CITY_STATE_ZIP}`)}&output=embed`,
   heroImage: 'sports',
   heroUrl: HERO_PRESETS[0].url,
   // About Us page

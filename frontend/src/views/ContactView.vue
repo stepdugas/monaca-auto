@@ -180,12 +180,12 @@
           </div>
 
           <!-- Google Maps embed -->
-          <div class="rounded-2xl overflow-hidden shadow-md" data-aos="fade-up">
-            <!-- [GOOGLE_MAPS_EMBED_URL] — paste your embed iframe src from Google Maps -->
-            <div
-              v-if="siteSettings.googleMapsEmbedUrl"
-              class="w-full h-56"
-            >
+          <div
+            v-if="siteSettings.googleMapsEmbedUrl"
+            class="rounded-2xl overflow-hidden shadow-md"
+            data-aos="fade-up"
+          >
+            <div class="w-full h-56">
               <iframe
                 :src="siteSettings.googleMapsEmbedUrl"
                 width="100%"
@@ -196,12 +196,6 @@
                 referrerpolicy="no-referrer-when-downgrade"
                 title="Dealership location map"
               ></iframe>
-            </div>
-            <div
-              v-else
-              class="w-full h-56 bg-gray-200 flex items-center justify-center text-gray-400 text-sm"
-            >
-              Map — set Google Maps Embed URL in Admin → Settings
             </div>
           </div>
         </div>
