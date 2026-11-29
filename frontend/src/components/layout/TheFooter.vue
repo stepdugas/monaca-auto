@@ -131,7 +131,7 @@ const footerLinks = computed(() => {
     { label: 'Browse Inventory', to: '/inventory' },
     { label: 'About Us',         to: '/about' },
   ]
-  if (siteSettings.showFinancing)       links.push({ label: 'Financing',       to: '/financing' })
+  links.push({ label: 'Financing', to: '/financing' })
   if (siteSettings.showStaff)           links.push({ label: 'Meet the Staff',  to: '/staff' })
   if (siteSettings.showScheduleService) links.push({ label: 'Schedule Service',to: '/schedule-service' })
   links.push({ label: 'Contact', to: '/contact' })
