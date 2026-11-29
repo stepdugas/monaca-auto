@@ -5,17 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow" />
-    <!-- SEO & Open Graph — overridden per-page by usePageMeta composable -->
+    <!-- SEO & Open Graph — link scrapers (iMessage/Slack/Facebook/Twitter) read
+         static HTML, not the dynamic usePageMeta composable, so these need
+         real values baked in here. App.vue still updates the in-tab title for
+         users navigating between pages. -->
     <meta name="description" content="Monaca Auto Sales — quality used cars, trucks, and SUVs in Monaca, PA. Serving Beaver County and the greater Pittsburgh area. Financing available." />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Monaca Auto Sales" />
+    <meta property="og:title" content="Monaca Auto Sales" />
+    <meta property="og:description" content="Quality used cars, trucks, and SUVs in Monaca, PA. Financing for all credit situations." />
+    <meta property="og:url" content="https://monacaautosales.com" />
     <meta property="og:image" content="https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Monaca Auto Sales" />
+    <meta name="twitter:description" content="Quality used cars, trucks, and SUVs in Monaca, PA. Financing for all credit situations." />
     <!-- Inter font from Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-    <!-- Title is set dynamically in App.vue using DEALERSHIP_NAME from config.js -->
-    <title>[DEALERSHIP_NAME]</title>
+    <title>Monaca Auto Sales</title>
   </head>
   <body>
     <div id="app"></div>
